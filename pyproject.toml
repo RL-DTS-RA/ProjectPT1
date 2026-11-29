@@ -1,0 +1,39 @@
+[project]
+name = "g064-scheduler"
+version = "0.1.0"
+description = "Adaptive-reward DRL task scheduler on a CloudSim Plus heterogeneous cloud"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "gymnasium>=1.0",
+    "stable-baselines3>=2.4",
+    "torch>=2.4",
+    "statsmodels>=0.14",
+    "pmdarima>=2.0",
+    "scikit-learn>=1.5",
+    "py4j==0.10.9.9",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
+    "tqdm>=4.66",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

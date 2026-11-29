@@ -1,0 +1,11 @@
+# Same as pyproject.toml minus torch (Colab ships a CUDA torch already). Keep in sync.
+gymnasium>=1.0
+stable-baselines3>=2.4
+statsmodels>=0.14
+pmdarima>=2.0
+py4j==0.10.9.9
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
+pyyaml>=6.0
+tqdm>=4.66
