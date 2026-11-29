@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib
 import platform
 import shutil
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -33,28 +34,25 @@ def main() -> int:
     if not java:
         print("  [FAIL] java not on PATH (need JDK 17+)")
         return 1
-    ver = subprocess.run([java, "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-    print(f"java     {ver}")
+    out = subprocess.run([java, "-version"], capture_output=True, text=True).stderr
+    m = re.search(r'version "(\d+)', out)
+    major = int(m.group(1)) if m else 0
+    print(f"java     {major} ({'ok' if major >= 17 else 'TOO OLD, need 17+'})")
+    if major < 17:
+        return 1
 
     if not JAR.exists():
         print(f"  [FAIL] {JAR} missing - build with sim-java/mvnw package")
         return 1
 
-    from py4j.java_gateway import GatewayParameters, JavaGateway
-    proc = subprocess.Popen([java, "-cp", str(JAR), "edu.g064.sim.Gateway", "25333"],
-                            stdout=subprocess.PIPE, text=True)
+    sys.path.insert(0, str(ROOT))
     try:
-        line = proc.stdout.readline().strip()
-        assert line.startswith("GATEWAY_READY"), line
-        gw = JavaGateway(gateway_parameters=GatewayParameters(port=25333))
-        print(f"  [ok] bridge: {gw.entry_point.ping()}")
-        gw.close()
+        from scheduler.bridge import SimBridge
+        with SimBridge() as b:
+            print(f"  [ok] bridge: {b.entry.ping()}")
     except Exception as exc:  # noqa: BLE001
         ok = False
         print(f"  [FAIL] bridge: {exc}")
-    finally:
-        proc.terminate()
-        proc.wait(timeout=10)
 
     print("PHASE0_OK" if ok else "PHASE0_FAILED")
     return 0 if ok else 1
