@@ -51,7 +51,7 @@ def main() -> None:
         info = CONVERTERS[name](raw, out)
         overview(out, name)
         print(f"[ok] {name} in {time.time() - t:.0f}s -> {out}")
-        print(json.dumps({k: info[k] for k in ("n_tasks", "n_censored", "horizon_days", "units")}, indent=1))
+        print(json.dumps({k: info[k] for k in ("n_tasks", "n_censored", "load_span_days", "units")}, indent=1))
 
 
 if __name__ == "__main__":

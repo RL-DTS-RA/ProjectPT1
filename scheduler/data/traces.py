@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 BIN_S = 300  # 5 minutes
+WARMUP_S = 86_400  # Google load-series warm-up cut
 
 
 # ---------------------------------------------------------------- common helpers
@@ -66,7 +67,7 @@ def write(out: Path, tasks: pd.DataFrame, load: pd.DataFrame, info: dict) -> dic
     info.update({
         "n_tasks": int(len(tasks)),
         "n_censored": int(tasks["censored"].sum()),
-        "horizon_days": round(float(load["t_s"].iloc[-1] + BIN_S) / 86400, 2),
+        "load_span_days": round(float(load["t_s"].iloc[-1] - load["t_s"].iloc[0] + BIN_S) / 86400, 2),
         "n_bins_5min": int(len(load)),
         "duration_s_quantiles": {q: float(d.quantile(q)) for q in (0.1, 0.5, 0.9, 0.99)},
         "cpu_quantiles": {q: float(tasks["cpu"].quantile(q)) for q in (0.1, 0.5, 0.9, 0.99)},
@@ -167,6 +168,9 @@ def google(raw: Path, out: Path) -> dict:
     end = (tasks["arrival_s"] + tasks["duration_s"]).to_numpy()
     load = load_series(tasks["arrival_s"].to_numpy(), end, tasks["cpu"].to_numpy(),
                        tasks["mem"].to_numpy(), horizon)
+    # warm-up: tasks already running at trace start have no SUBMIT in the window, so early load is
+    # under-counted; drop the first day and the trailing partial bin from the load series only.
+    load = load[(load["t_s"] >= WARMUP_S) & (load["t_s"] + BIN_S <= horizon)].reset_index(drop=True)
     return write(out, tasks, load, {
         "trace": "google2011", "source": f"Google clusterdata-2011-2 task_events, {len(parts)} parts",
         "units": {"cpu": "requested CPU, fraction of largest machine", "mem": "fraction of largest machine",
@@ -174,7 +178,8 @@ def google(raw: Path, out: Path) -> dict:
         "assumptions": ["task = (job, task index); arrival = first SUBMIT; duration = first SCHEDULE -> last "
                         "terminal event (evict/fail/finish/kill/lost)",
                         "tasks without a terminal event inside the window are censored at the horizon",
-                        "tasks submitted before the trace start (ts=0) are dropped"],
+                        "tasks submitted before the trace start (ts=0) are dropped",
+                        "load series starts after a 1-day warm-up (pre-existing tasks are missing before it)"],
     })
 
 
